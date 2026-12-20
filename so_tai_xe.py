@@ -72,15 +72,15 @@ def is_valid_code(code):
 
 class DriverRegistry:
     def __init__(self):
-        self._table = HashTable()   # mã tài xế -> [tên, trạng thái]
-        self._available = 0         # bộ đếm số tài xế đang "Sẵn sàng", cập nhật O(1)
+        self._table = HashTable()   # mã tài xế -> [tên, trạng thái] (list để cập nhật trực tiếp không cần put lại)
+        self._available = 0         # bộ đếm số tài xế đang "Sẵn sàng", giúp count_available() đạt O(1)
 
     def register(self, code, name):
         """Đăng ký tài xế mới với trạng thái "Nghỉ"; trả dòng thông báo."""
         ma = normalize(code)
         if not is_valid_code(ma):
             return f"Mã không hợp lệ: {ma}"
-        if self._table.get(ma) is not None:
+        if self._table.get(ma) is not None:  # kiểm tra trùng qua HashTable: O(1) trung bình
             return f"Mã đã tồn tại: {ma}"
         self._table.put(ma, [name, "Nghỉ"])
         return f"Đã đăng ký {ma}: {name}"
@@ -90,7 +90,7 @@ class DriverRegistry:
         if status not in STATUSES:
             return f"Trạng thái không hợp lệ: {status}"
         ma = normalize(code)
-        info = self._table.get(ma)
+        info = self._table.get(ma)           # O(1) trung bình
         if info is None:
             return f"Không có tài xế {ma}"
         old_status = info[1]
@@ -99,13 +99,13 @@ class DriverRegistry:
                 self._available -= 1
             if status == "Sẵn sàng":
                 self._available += 1
-            info[1] = status
+            info[1] = status                 # sửa trực tiếp phần tử list, không cần gọi put() lại
         return f"{ma}: {status}"
 
     def lookup(self, code):
         """Dòng thông tin tài xế "mã | tên | trạng thái", hoặc báo không có."""
         ma = normalize(code)
-        info = self._table.get(ma)
+        info = self._table.get(ma)           # O(1) trung bình
         if info is None:
             return f"Không có tài xế {ma}"
         return f"{ma} | {info[0]} | {info[1]}"
